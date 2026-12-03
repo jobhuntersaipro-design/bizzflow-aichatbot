@@ -17,6 +17,7 @@ import { appendApiSend, updateConversation, updateCrm, type CrmPatch } from "@/l
 import { whatsappFixtureEnabled } from "@/lib/whatsapp-inbox-fixture";
 import { contactName, LABEL_COLORS, phoneVariants, snoozeUntil, type LabelKind, type SnoozeOption } from "@/lib/whatsapp-inbox";
 import { classifyChatNow } from "@/lib/whatsapp-crm";
+import { extractOrderDetails, ORDER_FIELDS } from "@/lib/order-details";
 import { dualhookConfig, dualhookSendText, fetchWhatsappMedia, windowOpen, WINDOW_CLOSED_MESSAGE } from "@/lib/dualhook";
 import {
   gatewayAction,
@@ -471,13 +472,14 @@ export async function listPushTargets(): Promise<Result<OrderEntryAccount[]>> {
 
 /**
  * A draft in the chosen BizzFlow Order Entry account, prefilled from this chat:
- * the customer's name and number, and the images and PDFs they sent as
- * documents. The agent completes the rest in Order Entry.
+ * the customer's name and number, the order form details Claude reads from the
+ * chat (IC, email, address, package, date), and the images and PDFs they sent
+ * as documents. Nothing is submitted. The agent checks the draft in Order Entry.
  */
 export async function pushWhatsappToOrderEntry(
   waId: string,
   accountId: string,
-): Promise<Result<{ id: string; reference: string | null; documents: number; email: string; skipped: number }>> {
+): Promise<Result<{ id: string; reference: string | null; documents: number; email: string; skipped: number; filled: number }>> {
   const { agent, denied } = await requireAgent();
   if (denied) return denied;
   if (!WA_ID.test(waId)) return { success: false, error: "Invalid WhatsApp number." };
@@ -485,7 +487,11 @@ export async function pushWhatsappToOrderEntry(
     const conv = await prisma.whatsappConversation.findUnique({ where: { waId }, select: { name: true } });
     if (!conv) return { success: false, error: "Chat not found." };
 
-    const draft = await createOrderDraft({ accountId, waId, name: (contactName(conv.name) ?? "").toUpperCase() });
+    const recent = await prisma.whatsappMessage.findMany({ where: { waId }, orderBy: { sentAt: "desc" }, take: 80 });
+    const details = await extractOrderDetails(recent.reverse().map((r) => ({ fromMe: r.fromMe, text: r.text, at: r.sentAt })));
+    const filled = details ? ORDER_FIELDS.filter((f) => f !== "name" && details[f]).length : 0;
+    const name = details?.name || contactName(conv.name) || "";
+    const draft = await createOrderDraft({ ...details, accountId, waId, name: name.toUpperCase() });
     if (!draft.ok) return { success: false, error: draft.error };
 
     const media = await prisma.whatsappMessage.findMany({
@@ -517,7 +523,7 @@ export async function pushWhatsappToOrderEntry(
       action: "whatsapp_pushed_to_order_entry",
       detail: `Draft ${draft.data.reference ?? draft.data.id} for ${draft.data.email} from WhatsApp +${waId} (${documents} document${documents === 1 ? "" : "s"}, ${skipped} skipped).`,
     });
-    return { success: true, data: { ...draft.data, documents, skipped } };
+    return { success: true, data: { ...draft.data, documents, skipped, filled } };
   } catch (e) {
     console.error("[pushWhatsappToOrderEntry]", e);
     return { success: false, error: "Could not create the draft." };

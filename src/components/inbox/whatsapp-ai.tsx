@@ -158,7 +158,7 @@ export function WhatsappPushToOrderEntry({ waId }: { waId: string }) {
   const [targets, setTargets] = useState<Target[] | null>(null);
   const [targetId, setTargetId] = useState("");
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<{ id: string; reference: string | null; documents: number; email: string; skipped: number } | null>(null);
+  const [done, setDone] = useState<{ id: string; reference: string | null; documents: number; email: string; skipped: number; filled: number } | null>(null);
 
   async function openDialog() {
     setOpen(true);
@@ -207,10 +207,11 @@ export function WhatsappPushToOrderEntry({ waId }: { waId: string }) {
           {done ? (
             <>
               <p className="mt-2 text-sm text-ink-soft">
-                <strong>{done.reference}</strong> is a draft in <strong>{done.email}</strong> with {done.documents} document
+                <strong>{done.reference}</strong> is a draft in <strong>{done.email}</strong> with {done.filled} detail
+                {done.filled === 1 ? "" : "s"} read from the chat and {done.documents} document
                 {done.documents === 1 ? "" : "s"} from this chat
-                {done.skipped > 0 ? ` (${done.skipped} file${done.skipped === 1 ? "" : "s"} could not be copied)` : ""}. Sign in to BizzFlow as that account, complete the ID number, address
-                and package, then submit it.
+                {done.skipped > 0 ? ` (${done.skipped} file${done.skipped === 1 ? "" : "s"} could not be copied)` : ""}. Sign in to BizzFlow as that account, check every field, pick the
+                package and the ID copy, then submit it.
               </p>
               <div className="mt-5 flex justify-end">
                 <Button unstyled variant="outline" type="button" onClick={() => setOpen(false)} className="rounded-md border border-line px-3 py-2 text-sm text-ink-soft">
@@ -221,8 +222,8 @@ export function WhatsappPushToOrderEntry({ waId }: { waId: string }) {
           ) : (
             <>
               <p className="mt-2 text-sm text-ink-soft">
-                Creates a <strong>draft</strong> with the customer&apos;s name and number, and the images and PDFs they sent in
-                this chat. Nothing is submitted.
+                Creates a <strong>draft</strong> with the customer&apos;s name, number and the details the AI reads from this
+                chat (IC, email, address, package, date), plus the images and PDFs they sent. Nothing is submitted.
               </p>
               <label className="mt-4 block text-xs text-ink-muted">
                 Place the draft in

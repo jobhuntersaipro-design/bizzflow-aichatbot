@@ -70,7 +70,16 @@ export function listOrderEntryAccounts() {
 }
 
 /** A new draft in that account. Documents follow one per call, so no request passes Vercel's body limit. */
-export function createOrderDraft(input: { accountId: string; waId: string; name: string }) {
+export function createOrderDraft(input: {
+  accountId: string;
+  waId: string;
+  name: string;
+  idNumber?: string;
+  email?: string;
+  address?: string;
+  package?: string;
+  installDate?: string;
+}) {
   return call<{ id: string; reference: string | null; email: string }>("/order-draft", {
     method: "POST",
     headers: { "content-type": "application/json" },
