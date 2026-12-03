@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { AlertCircle, Check, CheckCheck, FileText } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { sendWhatsappText, setWhatsappAi } from "@/actions/whatsapp";
+import { draftWhatsappReply } from "@/actions/ai-draft";
 import { windowOpen } from "@/lib/dualhook-window";
 import { isClosed, type InboxChat, type InboxMessage } from "@/lib/whatsapp-inbox";
 import { formatKualaLumpur } from "@/lib/whatsapp-webhook";
@@ -174,6 +175,18 @@ function AiToggle({ waId, ai, onChanged }: { waId: string; ai: { enabled: boolea
 function Composer({ to, connected, windowClosed, onSent }: { to: string; connected: boolean; windowClosed: boolean; onSent: () => void }) {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
+  const [drafting, setDrafting] = useState(false);
+
+  async function aiDraft() {
+    setDrafting(true);
+    const res = await draftWhatsappReply(to);
+    setDrafting(false);
+    if (!res.success) {
+      toast.error(res.error);
+      return;
+    }
+    setText(res.data);
+  }
 
   async function send() {
     if (!text.trim() || sending || !connected || windowClosed) return;
@@ -222,6 +235,15 @@ function Composer({ to, connected, windowClosed, onSent }: { to: string; connect
           className="block w-full resize-none border-0 bg-transparent px-4 pb-1 pt-3 text-sm leading-normal text-ink outline-none placeholder:text-ink-muted"
         />
         <div className="flex items-center gap-2 px-2 pb-2">
+          <button
+            type="button"
+            onClick={() => void aiDraft()}
+            disabled={drafting || sending}
+            title="Claude writes a reply here. Check it, edit it, then press Send."
+            className="min-h-9 rounded-xl border border-line px-3 text-sm font-medium text-ink hover:bg-wash disabled:opacity-50"
+          >
+            {drafting ? "Drafting…" : "AI draft"}
+          </button>
           <span className="ml-2 hidden text-xs text-ink-muted sm:inline">Enter sends, Shift+Enter for a new line</span>
           <button
             type="submit"
