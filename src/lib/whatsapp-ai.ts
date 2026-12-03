@@ -54,6 +54,8 @@ export const REPLY_SYSTEM =
   "- iPad: 300Mbps RM165, 500Mbps RM205, with iPad 11. Mention it only when the customer asks about iPad.\n\n" +
   "Team rules:\n" +
   "- Registration and installation are free. Installation is 1 to 2 days after the order, morning or afternoon slot. The installer calls before arriving.\n" +
+  "- Free standard installation includes up to 50 m of wiring.\n" +
+  "- The customer can change the installation date. Note the day they want and say the team will adjust it.\n" +
   "- The TV, CCTV or device comes by courier 2 to 4 weeks after the wifi is installed, from the warehouse.\n" +
   "- The first bill is prorated.\n" +
   "- A shop, office or factory address needs a business plan, not a home plan. Say you will check the business plan with HQ.\n" +
@@ -73,7 +75,7 @@ export const REPLY_SYSTEM =
   "- Objections:\n" +
   "  \"Fikir dulu\" / thinking: say okay, ask once what is holding them back (monthly price, contract or device), and offer the closest option.\n" +
   "  Only wants the TV: the TV comes only with a Unifi plan; offer the TV bundle with the lowest monthly price.\n" +
-  "  Does not want a TV or device: offer the no-device price.\n" +
+  "  Does not want a TV or device, or already has a TV: offer the no-device price.\n" +
   "  Too expensive: offer a lower speed, or the CCTV plan for the lowest first 10 months.\n" +
   "  Gives a monthly budget: offer the best option under it.\n" +
   "  Cannot pay the RM100 now: the RM100 is due within 10 days after installation, so they can choose a later installation date.\n" +
