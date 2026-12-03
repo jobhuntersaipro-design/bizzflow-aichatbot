@@ -290,6 +290,9 @@ interface SummaryRow {
   insight_by: string | null;
   ai_enabled: boolean | null;
   ai_paused_reason: string | null;
+  assigned_to: string | null;
+  snoozed_until: Date | null;
+  snoozed_at: Date | null;
   unread: number;
 }
 
@@ -301,7 +304,7 @@ export async function listChatSummaries(q = ""): Promise<ChatSummary[]> {
   const like = likePattern(query);
   const rows = await prisma.$queryRaw<SummaryRow[]>`
     SELECT c.wa_id, c.name, c.last_message_at, c.last_inbound_at, c.last_preview, c.closed_at, c.last_read_at,
-           c.stage_id, c.folder_id, c.tag_ids, c.stage_by, c.folder_by, c.tags_by, c.ai_reason, c.intent, c.signup_chance, c.insight_by, c.ai_enabled, c.ai_paused_reason,
+           c.stage_id, c.folder_id, c.tag_ids, c.stage_by, c.folder_by, c.tags_by, c.ai_reason, c.intent, c.signup_chance, c.insight_by, c.ai_enabled, c.ai_paused_reason, c.assigned_to, c.snoozed_until, c.snoozed_at,
            (SELECT count(*)::int FROM whatsapp_messages m
              WHERE m.wa_id = c.wa_id AND NOT m.from_me
                AND (c.last_read_at IS NULL OR m.sent_at > c.last_read_at)) AS unread
@@ -332,6 +335,9 @@ export async function listChatSummaries(q = ""): Promise<ChatSummary[]> {
     insightBy: setter(r.insight_by),
     aiEnabled: r.ai_enabled ?? true,
     aiPausedReason: r.ai_paused_reason,
+    assignedTo: r.assigned_to,
+    snoozedUntil: r.snoozed_until?.toISOString() ?? null,
+    snoozedAt: r.snoozed_at?.toISOString() ?? null,
   }));
 }
 

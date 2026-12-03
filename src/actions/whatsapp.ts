@@ -15,7 +15,7 @@ import {
 } from "@/lib/bizzflow";
 import { appendApiSend, updateConversation, updateCrm, type CrmPatch } from "@/lib/whatsapp-events";
 import { whatsappFixtureEnabled } from "@/lib/whatsapp-inbox-fixture";
-import { contactName, LABEL_COLORS, phoneVariants, type LabelKind } from "@/lib/whatsapp-inbox";
+import { contactName, LABEL_COLORS, phoneVariants, snoozeUntil, type LabelKind, type SnoozeOption } from "@/lib/whatsapp-inbox";
 import { classifyChatNow } from "@/lib/whatsapp-crm";
 import { dualhookConfig, dualhookSendText, fetchWhatsappMedia, windowOpen, WINDOW_CLOSED_MESSAGE } from "@/lib/dualhook";
 import {
@@ -122,6 +122,35 @@ export async function setWhatsappClosed(waId: string, closed: boolean): Promise<
     return { success: true, data: undefined };
   } catch {
     return { success: false, error: "Could not update the chat." };
+  }
+}
+
+export async function assignWhatsappChat(waId: string, agentId: string | null): Promise<Result> {
+  const { agent, denied } = await requireAgent();
+  if (denied) return denied;
+  if (!WA_ID.test(waId)) return { success: false, error: "Invalid WhatsApp number." };
+  try {
+    const target = agentId ? await prisma.agent.findFirst({ where: { id: agentId, active: true }, select: { name: true } }) : null;
+    if (agentId && !target) return { success: false, error: "That agent does not exist." };
+    await updateConversation(waId, { assignedTo: agentId });
+    await recordAudit({ agentId: agent.id, action: "chat_assigned", detail: `+${waId} → ${target?.name ?? "nobody"}` });
+    return { success: true, data: undefined };
+  } catch {
+    return { success: false, error: "Could not assign the chat." };
+  }
+}
+
+export async function snoozeWhatsappChat(waId: string, option: SnoozeOption | null): Promise<Result<string | null>> {
+  const { denied } = await requireAgent();
+  if (denied) return denied;
+  if (!WA_ID.test(waId)) return { success: false, error: "Invalid WhatsApp number." };
+  if (option !== null && !["1h", "3h", "tomorrow", "monday"].includes(option)) return { success: false, error: "Invalid snooze time." };
+  try {
+    const until = option ? snoozeUntil(option) : null;
+    await updateConversation(waId, { snoozedUntil: until, snoozedAt: until ? new Date() : null });
+    return { success: true, data: until?.toISOString() ?? null };
+  } catch {
+    return { success: false, error: "Could not snooze the chat." };
   }
 }
 

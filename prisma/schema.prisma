@@ -83,6 +83,10 @@ model WhatsappConversation {
   aiEnabled      Boolean   @default(true) @map("ai_enabled")
   aiPausedReason String?   @map("ai_paused_reason")
   aiPausedAt     DateTime? @map("ai_paused_at")
+  // Assignment and snooze. A snoozed chat hides until snoozed_until, or until a customer message newer than snoozed_at.
+  assignedTo   String?   @map("assigned_to")
+  snoozedUntil DateTime? @map("snoozed_until")
+  snoozedAt    DateTime? @map("snoozed_at")
 
   @@index([lastMessageAt])
   @@map("whatsapp_conversations")

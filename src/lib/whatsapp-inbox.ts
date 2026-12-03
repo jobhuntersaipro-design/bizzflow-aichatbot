@@ -271,7 +271,7 @@ export function isClosed(lastInboundAt: string | null, closedAt: string | null |
   return Date.parse(closedAt) >= Date.parse(lastInboundAt);
 }
 
-export type InboxTab = "open" | "unread" | "closed" | "all";
+export type InboxTab = "open" | "unread" | "snoozed" | "closed" | "all";
 
 export interface ConversationState {
   closedAt: string | null;
@@ -339,6 +339,35 @@ export interface ChatSummary {
   aiEnabled?: boolean;
   /** Why it is off: "human" (a person replied), "documents" (handed off), "admin". */
   aiPausedReason?: string | null;
+  /** Agent id the chat is assigned to. Missing = nobody. */
+  assignedTo?: string | null;
+  /** Snoozed chats hide until this time, or until the customer writes again. */
+  snoozedUntil?: string | null;
+  snoozedAt?: string | null;
+}
+
+/** True while the snooze time is in the future and the customer has not written since the snooze. */
+export function isSnoozed(
+  chat: Pick<ChatSummary, "lastInboundAt" | "snoozedUntil" | "snoozedAt">,
+  now = Date.now(),
+): boolean {
+  if (!chat.snoozedUntil || Date.parse(chat.snoozedUntil) <= now) return false;
+  if (chat.lastInboundAt && chat.snoozedAt && Date.parse(chat.lastInboundAt) > Date.parse(chat.snoozedAt)) return false;
+  return true;
+}
+
+export type SnoozeOption = "1h" | "3h" | "tomorrow" | "monday";
+
+const MYT_MS = 8 * 3_600_000;
+
+/** Snooze end time. "tomorrow" and "monday" are 9:00 Malaysia time (UTC+8, no daylight saving). */
+export function snoozeUntil(option: SnoozeOption, now = Date.now()): Date {
+  if (option === "1h") return new Date(now + 3_600_000);
+  if (option === "3h") return new Date(now + 3 * 3_600_000);
+  const local = new Date(now + MYT_MS);
+  const day = local.getUTCDay();
+  const add = option === "tomorrow" ? 1 : ((8 - day) % 7) || 7;
+  return new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() + add, 9) - MYT_MS);
 }
 
 export type LabelSetter = "ai" | "admin";
@@ -365,21 +394,29 @@ export const LABEL_COLORS: Record<string, string> = {
   teal: "bg-teal-100 text-teal-700",
 };
 
-export function summaryInTab(chat: ChatSummary, tab: InboxTab): boolean {
+export function summaryInTab(chat: ChatSummary, tab: InboxTab, now = Date.now()): boolean {
   const closed = isClosed(chat.lastInboundAt, chat.closedAt);
-  if (tab === "open") return !closed;
+  const snoozed = isSnoozed(chat, now);
+  if (tab === "open") return !closed && !snoozed;
+  if (tab === "snoozed") return snoozed && !closed;
   if (tab === "closed") return closed;
-  if (tab === "unread") return chat.unread > 0;
+  if (tab === "unread") return chat.unread > 0 && !snoozed;
   return true;
 }
+
+/** Assignee filter value for chats with nobody assigned. */
+export const UNASSIGNED = "unassigned";
 
 export interface ChatFilter {
   folderId: string | null;
   stageId: string | null;
   tagId: string | null;
+  /** An agent id, UNASSIGNED, or null for everyone. */
+  assignee?: string | null;
 }
 
 export function matchesFilter(chat: ChatSummary, filter: ChatFilter): boolean {
+  if (filter.assignee === UNASSIGNED ? !!chat.assignedTo : filter.assignee && chat.assignedTo !== filter.assignee) return false;
   if (filter.folderId && chat.folderId !== filter.folderId) return false;
   if (filter.stageId && chat.stageId !== filter.stageId) return false;
   if (filter.tagId && !chat.tagIds.includes(filter.tagId)) return false;
