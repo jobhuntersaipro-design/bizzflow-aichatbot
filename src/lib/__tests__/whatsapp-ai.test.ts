@@ -36,7 +36,7 @@ vi.mock("@/lib/dualhook", async (orig) => ({
 }));
 vi.mock("@/lib/whatsapp-events", () => ({ appendApiSend: vi.fn(async () => {}) }));
 
-import { autoReply, DOCS_ACK, isHandoffMessage, knowledgeBlock, replyTranscript } from "@/lib/whatsapp-ai";
+import { autoReply, draftReply, DOCS_ACK, isHandoffMessage, knowledgeBlock, replyTranscript } from "@/lib/whatsapp-ai";
 import { windowOpen } from "@/lib/dualhook-window";
 import { retentionCutoff } from "@/lib/whatsapp-retention";
 import { mediaOf } from "@/lib/whatsapp-inbox";
@@ -51,6 +51,7 @@ beforeEach(() => {
   db.updates = [];
   db.alerts = [];
   sent.length = 0;
+  process.env.WHATSAPP_AI_AUTOSEND = "on";
 });
 
 describe("24-hour window", () => {
@@ -123,5 +124,19 @@ describe("autoReply", () => {
     db.trigger = { ...db.trigger, type: "text" };
     expect(await autoReply("60123456789", "m1")).toBe("skipped");
     expect(sent).toHaveLength(0);
+  });
+
+  it("sends nothing while WHATSAPP_AI_AUTOSEND is not on", async () => {
+    delete process.env.WHATSAPP_AI_AUTOSEND;
+    expect(await autoReply("60123456789", "m1")).toBe("skipped");
+    expect(sent).toHaveLength(0);
+  });
+});
+
+describe("draftReply", () => {
+  it("asks for the knowledge document when none is uploaded", async () => {
+    const draft = await draftReply([{ fromMe: false, text: "Hi", at: NOW }]);
+    expect(draft.ok).toBe(false);
+    if (!draft.ok) expect(draft.error).toBe("no_document");
   });
 });

@@ -4,7 +4,10 @@ import type { SignedInAgent } from "@/lib/agent-gate";
 import { hasRole } from "@/lib/roles";
 
 export function AppShell({ agent, children }: { agent: SignedInAgent; children: React.ReactNode }) {
-  const nav = [{ href: "/inbox", label: "Inbox" }];
+  const nav = [
+    { href: "/inbox", label: "Inbox" },
+    { href: "/ai-test", label: "AI test" },
+  ];
   if (hasRole(agent.role, "owner")) nav.push({ href: "/agents", label: "Agents" });
 
   async function logout() {
