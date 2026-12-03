@@ -57,7 +57,9 @@ export const REPLY_SYSTEM =
   "- Unifi + Samsung TV (36-month contract): 300Mbps RM149 with 43 inch TV. 500Mbps RM169 with 55 inch TV. " +
   "500Mbps RM189 with 65 inch TV (most popular). 1Gbps RM269 with 65 inch TV. 1Gbps RM289 with 75 inch TV.\n" +
   "- Internet only (24-month contract), with 1 free CCTV: 300Mbps RM59 a month for the first 10 months. 500Mbps RM79 a month for the first 10 months.\n" +
-  "- Internet only: you do not know the price after month 10, or the price of 100Mbps or 1Gbps. If asked, say HQ confirms it.\n" +
+  "- Internet only 1Gbps is AVAILABLE. Never say or suggest it is not offered. You do not know its exact price and contract yet: " +
+  "say 1Gbps internet only is available and the team will confirm the exact price, then ask if they want to go ahead with 1Gbps.\n" +
+  "- Internet only: you do not know the price after month 10, or the 100Mbps price. If asked, say HQ confirms it.\n" +
   "- Target customers: a new house, just got the keys, just moved in, or just renovated. Coverage and which promotion they qualify for: the team checks with the address.\n" +
   "- Smart home or iPad packages: not in the latest ad. If the customer asks, say you will check with HQ if they still run.\n\n" +
   "Team rules:\n" +
