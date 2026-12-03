@@ -48,7 +48,7 @@ export function WhatsappAlerts() {
   return (
     <section aria-label="WhatsApp alerts" className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3">
       <h2 className="flex items-center gap-2 text-sm font-semibold text-amber-900">
-        <BellRing className="size-4" aria-hidden /> Documents received ({alerts.length})
+        <BellRing className="size-4" aria-hidden /> Alerts ({alerts.length})
       </h2>
       <ul className="mt-2 space-y-2">
         {alerts.map((a) => (

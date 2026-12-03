@@ -197,7 +197,10 @@ export type Draft = { ok: true; text: string } | { ok: false; error: "no_documen
  * Claude's next business reply for a chat, from the knowledge document. Sends
  * nothing. Used by the auto-reply and by the in-app test chat.
  */
-export async function draftReply(lines: ThreadLine[]): Promise<Draft> {
+export async function draftReply(
+  lines: ThreadLine[],
+  task = "Write the business's next reply to the customer. Reply text only.",
+): Promise<Draft> {
   const settings = await prisma.whatsappCrmSettings.findUnique({ where: { id: 1 } });
   if (!settings?.knowledgeDoc) return { ok: false, error: "no_document", message: "Upload the AI knowledge document first (Inbox > Settings)." };
   const key = cleanApiKey(process.env.ANTHROPIC_API_KEY);
@@ -214,7 +217,7 @@ export async function draftReply(lines: ThreadLine[]): Promise<Draft> {
         role: "user",
         content: [
           knowledgeBlock({ name: settings.knowledgeName, mime: settings.knowledgeMime, data: settings.knowledgeDoc }),
-          { type: "text", text: `<chat>\n${replyTranscript(lines.slice(-CONTEXT_MESSAGES))}\n</chat>\n\nWrite the business's next reply to the customer. Reply text only.` },
+          { type: "text", text: `<chat>\n${replyTranscript(lines.slice(-CONTEXT_MESSAGES))}\n</chat>\n\n${task}` },
         ],
       },
     ],

@@ -4,6 +4,7 @@ import { screenDualhookBody, secretMatches } from "@/lib/dualhook-webhook";
 import { extractWhatsappEvent, verifyChallenge } from "@/lib/whatsapp-webhook";
 import { ingestWebhook, parseWebhook } from "@/lib/whatsapp-store";
 import { autoReply } from "@/lib/whatsapp-ai";
+import { maybeSweepFollowUps } from "@/lib/whatsapp-followup";
 
 export const dynamic = "force-dynamic";
 // after() covers the Claude reply, which can take a while.
@@ -67,6 +68,8 @@ export async function POST(req: Request, ctx: Ctx) {
     }
     // The AI answers the newest live customer message in each chat.
     for (const [waId, messageId] of newestInbound(screen.body)) await autoReply(waId, messageId);
+    // Webhooks arrive all day, so they also drive the follow-up sweep (at most every 5 minutes).
+    await maybeSweepFollowUps();
   });
   return reply("EVENT_RECEIVED", 200);
 }
