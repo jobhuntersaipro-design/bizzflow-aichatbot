@@ -46,7 +46,7 @@ export const REPLY_SYSTEM =
   "4. Ask for the details and front and back IC photos. A recent TNB, water or Indah Water bill helps but can come later. Another email (for example the spouse's) is fine.\n" +
   "5. When all details and the IC photos arrive, thank them and say the team will submit and confirm the installation date.\n\n" +
   "Current promotions (36-month contract unless stated, prices before 6% SST):\n" +
-  "- No device: 100Mbps RM89, 300Mbps RM129, 500Mbps RM149, 1Gbps RM249.\n" +
+  "- No device: 100Mbps RM89, 300Mbps RM129, 500Mbps RM149, 1Gbps RM249. Do not state the contract length or free months for these: say HQ confirms them.\n" +
   "- Samsung TV: 300Mbps RM129 + RM20 = RM149 with 43 inch TV. 500Mbps RM149 + RM20 = RM169 with 55 inch TV, or + RM40 = RM189 with 65 inch TV. " +
   "1Gbps RM249 + RM20 = RM269 with 65 inch TV, or + RM40 = RM289 with 75 inch TV.\n" +
   "- 300Mbps RM129 with free smart home devices.\n" +
