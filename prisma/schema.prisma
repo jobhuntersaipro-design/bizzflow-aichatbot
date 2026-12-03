@@ -87,6 +87,9 @@ model WhatsappConversation {
   assignedTo   String?   @map("assigned_to")
   snoozedUntil DateTime? @map("snoozed_until")
   snoozedAt    DateTime? @map("snoozed_at")
+  // AI follow-up on a quiet lead (src/lib/whatsapp-followup.ts). Counts only after lastInboundAt.
+  followUps      Int       @default(0) @map("follow_ups")
+  followUpAt     DateTime? @map("follow_up_at")
 
   @@index([lastMessageAt])
   @@map("whatsapp_conversations")
