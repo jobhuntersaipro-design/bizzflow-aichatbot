@@ -72,6 +72,8 @@ export async function appendApiSend(input: {
 /** Fixture chats: built from the fixture events like the old inbox, plus in-memory CRM state. */
 type FixtureCrm = Pick<ChatSummary, "stageId" | "folderId" | "tagIds" | "stageBy" | "folderBy" | "tagsBy" | "aiReason" | "intent" | "signupChance" | "insightBy">;
 const fixtureCrm = ((fixtureMemory as { whatsappFixtureCrm?: Map<string, FixtureCrm> }).whatsappFixtureCrm ??= new Map());
+type FixtureAssign = Partial<Pick<ChatSummary, "assignedTo" | "snoozedUntil" | "snoozedAt">>;
+const fixtureAssign = ((fixtureMemory as { whatsappFixtureAssign?: Map<string, FixtureAssign> }).whatsappFixtureAssign ??= new Map());
 
 function fixtureEvents() {
   return [...fixtureSent, ...whatsappFixtureEvents()];
@@ -104,6 +106,7 @@ export async function listChats(q = ""): Promise<ChatSummary[]> {
         signupChance: null,
         insightBy: null,
         ...fixtureCrm.get(chat.customer),
+        ...fixtureAssign.get(chat.customer),
       };
     });
 }
@@ -157,9 +160,12 @@ export async function listConversations(): Promise<Record<string, ConversationSt
 
 export async function updateConversation(
   waId: string,
-  patch: { closedAt?: Date | null; lastReadAt?: Date },
+  patch: { closedAt?: Date | null; lastReadAt?: Date; assignedTo?: string | null; snoozedUntil?: Date | null; snoozedAt?: Date | null },
 ): Promise<void> {
   if (whatsappFixtureEnabled()) {
+    const iso = (d: Date | null | undefined) => (d === undefined ? undefined : d?.toISOString() ?? null);
+    const assign = { assignedTo: patch.assignedTo, snoozedUntil: iso(patch.snoozedUntil), snoozedAt: iso(patch.snoozedAt) };
+    fixtureAssign.set(waId, { ...fixtureAssign.get(waId), ...Object.fromEntries(Object.entries(assign).filter(([, v]) => v !== undefined)) });
     const prev = fixtureState.get(waId) ?? { closedAt: null, lastReadAt: null };
     fixtureState.set(waId, {
       closedAt: patch.closedAt === undefined ? prev.closedAt : patch.closedAt?.toISOString() ?? null,

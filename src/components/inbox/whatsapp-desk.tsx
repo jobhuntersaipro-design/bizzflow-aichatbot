@@ -5,9 +5,12 @@ import { WhatsappConnection } from "@/components/inbox/whatsapp-connection";
 import { WhatsappContactPanel } from "@/components/inbox/whatsapp-contact";
 import { LabelChip, WhatsappCrmControls, WhatsappLabelSettings } from "@/components/inbox/whatsapp-crm";
 import { WhatsappThread } from "@/components/inbox/whatsapp-thread";
+import { ChatAssign, type AgentOption } from "@/components/inbox/chat-assign";
 import { WhatsappAlerts, WhatsappKnowledgeSettings, WhatsappPushToOrderEntry } from "@/components/inbox/whatsapp-ai";
 import {
   analyzeWhatsappChat,
+  assignWhatsappChat,
+  snoozeWhatsappChat,
   getWhatsappContact,
   markWhatsappRead,
   releaseWhatsappChatLabel,
@@ -30,7 +33,9 @@ import type { InboxPulse } from "@/lib/whatsapp-sync";
 import {
   contactName,
   isClosed,
+  isSnoozed,
   matchesFilter,
+  UNASSIGNED,
   summaryInTab,
   type ChatFilter,
   type ChatSummary,
@@ -38,6 +43,7 @@ import {
   type InboxTab,
   type Label,
   type LabelKind,
+  type SnoozeOption,
 } from "@/lib/whatsapp-inbox";
 import { formatKualaLumpur } from "@/lib/whatsapp-webhook";
 import { toast } from "@/lib/toast";
@@ -53,10 +59,14 @@ export function WhatsappDesk({
   initialLabels,
   initialPulse,
   transport,
+  agents,
+  meId,
 }: {
   initialChats: ChatSummary[];
   initialLabels: Label[];
   initialPulse: InboxPulse;
+  agents: AgentOption[];
+  meId: string;
   /** dualhook: Meta Coexistence through Dualhook (Claude replies, 24h window). gateway: the QR-linked device. */
   transport: Transport;
 }) {
@@ -107,7 +117,7 @@ export function WhatsappDesk({
             No WhatsApp number linked. Scan the QR above; the linked number&apos;s chats load here.
           </p>
         ) : (
-          <WhatsappInbox initialChats={initialChats} initialPulse={initialPulse} labels={labels} onLabels={setLabels} connected={connected === true} transport={transport} />
+          <WhatsappInbox initialChats={initialChats} initialPulse={initialPulse} labels={labels} onLabels={setLabels} connected={connected === true} transport={transport} agents={agents} meId={meId} />
         )}
         </>
       ) : (
@@ -123,6 +133,7 @@ export function WhatsappDesk({
 const TABS: { id: InboxTab; label: string }[] = [
   { id: "open", label: "Open" },
   { id: "unread", label: "Unread" },
+  { id: "snoozed", label: "Snoozed" },
   { id: "closed", label: "Closed" },
   { id: "all", label: "All" },
 ];
@@ -136,6 +147,8 @@ function WhatsappInbox({
   onLabels,
   connected,
   transport,
+  agents,
+  meId,
 }: {
   initialChats: ChatSummary[];
   initialPulse: InboxPulse;
@@ -143,6 +156,8 @@ function WhatsappInbox({
   onLabels: (labels: Label[]) => void;
   connected: boolean;
   transport: Transport;
+  agents: AgentOption[];
+  meId: string;
 }) {
   const [chats, setChats] = useState(initialChats);
   const [threads, setThreads] = useState<Record<string, InboxMessage[]>>({});
@@ -162,6 +177,7 @@ function WhatsappInbox({
   const [grouped, setGrouped] = useState(false);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const labelById = useMemo(() => new Map(labels.map((l) => [l.id, l])), [labels]);
+  const agentName = useMemo(() => new Map(agents.map((a) => [a.id, a.name])), [agents]);
 
   const patchChat = useCallback((waId: string, patch: Partial<ChatSummary>) => {
     setChats((current) => current.map((c) => (c.customer === waId ? { ...c, ...patch } : c)));
@@ -263,6 +279,29 @@ function WhatsappInbox({
     if (closed) select(null);
   }
 
+  async function assign(chat: ChatSummary, agentId: string | null) {
+    const prev = chat.assignedTo ?? null;
+    patchChat(chat.customer, { assignedTo: agentId });
+    const res = await assignWhatsappChat(chat.customer, agentId);
+    if (!res.success) {
+      toast.error(res.error);
+      patchChat(chat.customer, { assignedTo: prev });
+    }
+  }
+
+  async function snooze(chat: ChatSummary, option: SnoozeOption | null) {
+    const res = await snoozeWhatsappChat(chat.customer, option);
+    if (!res.success) {
+      toast.error(res.error);
+      return;
+    }
+    patchChat(chat.customer, { snoozedUntil: res.data, snoozedAt: res.data ? new Date().toISOString() : null });
+    if (res.data) {
+      toast.success(`Snoozed until ${formatKualaLumpur(res.data)}.`);
+      select(null);
+    }
+  }
+
   async function setLabel(chat: ChatSummary, field: CrmField, value: string | string[] | null) {
     const prev = { ...chat };
     patchChat(chat.customer,
@@ -328,10 +367,17 @@ function WhatsappInbox({
               </Badge>
             ) : isClosed(chat.lastInboundAt, chat.closedAt) ? (
               <Badge size="sm" pill className="shrink-0">Closed</Badge>
+            ) : isSnoozed(chat) && chat.snoozedUntil ? (
+              <Badge size="sm" pill className="shrink-0">Snoozed · {formatKualaLumpur(chat.snoozedUntil)}</Badge>
             ) : null}
           </span>
           <span className="mt-1 flex flex-wrap gap-1 empty:hidden">
             {transport === "dualhook" && chat.unread > 0 && <WindowChip lastInboundAt={chat.lastInboundAt} />}
+            {chat.assignedTo && (
+              <Badge size="sm" tone={chat.assignedTo === meId ? "info" : "neutral"} pill>
+                {chat.assignedTo === meId ? "You" : agentName.get(chat.assignedTo) ?? "Agent"}
+              </Badge>
+            )}
             {stage && <LabelChip label={stage} />}
             {chat.tagIds.slice(0, 2).map((id) => {
               const tag = labelById.get(id);
@@ -394,7 +440,20 @@ function WhatsappInbox({
               accessory: <span className="tabular-nums text-xs text-ink-muted">{filtered.filter((chat) => summaryInTab(chat, id)).length}</span>,
             }))}
           />
-          <div className="grid grid-cols-2 gap-1">
+          <div className="grid grid-cols-3 gap-1">
+            <label htmlFor="wa-filter-assignee" className="sr-only">Assignee</label>
+            <Select
+              id="wa-filter-assignee"
+              aria-label="Assignee"
+              value={filter.assignee ?? ""}
+              onChange={(event) => setFilter({ ...filter, assignee: event.target.value || null })}
+              className="min-w-0"
+            >
+              <option value="">Everyone</option>
+              <option value={meId}>Mine</option>
+              <option value={UNASSIGNED}>Unassigned</option>
+              {agents.filter((a) => a.id !== meId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </Select>
             <LabelFilter kind="stage" title="Stage" labels={labels} value={filter.stageId} onChange={(stageId) => setFilter({ ...filter, stageId })} />
             <Button
               variant={grouped ? "default" : "outline"}
@@ -408,7 +467,7 @@ function WhatsappInbox({
         <div className="min-h-0 flex-1 overflow-y-auto">
           {visible.length === 0 ? (
             <p className="px-4 py-8 text-center text-sm text-ink-muted">
-              {chats.length === 0 ? (query ? "No chats match" : "No WhatsApp chats yet") : `No ${tab === "all" ? "" : `${tab} `}chats${filter.folderId || filter.stageId || filter.tagId ? " with this filter" : ""}`}
+              {chats.length === 0 ? (query ? "No chats match" : "No WhatsApp chats yet") : `No ${tab === "all" ? "" : `${tab} `}chats${filter.folderId || filter.stageId || filter.tagId || filter.assignee ? " with this filter" : ""}`}
             </p>
           ) : (
             grouped ? (
@@ -457,7 +516,18 @@ function WhatsappInbox({
                 ai={transport === "dualhook" ? { enabled: active.aiEnabled ?? true, pausedReason: active.aiPausedReason ?? null } : null}
                 windowRule={transport === "dualhook"}
                 onAiChanged={() => void load(false)}
-                actions={<WhatsappPushToOrderEntry waId={active.customer} />}
+                actions={
+                  <>
+                    <ChatAssign
+                      agents={agents}
+                      assignedTo={active.assignedTo ?? null}
+                      snoozed={isSnoozed(active)}
+                      onAssign={(id) => void assign(active, id)}
+                      onSnooze={(option) => void snooze(active, option)}
+                    />
+                    <WhatsappPushToOrderEntry waId={active.customer} />
+                  </>
+                }
                 onBack={() => select(null)}
                 onToggleClosed={(closed) => void toggleClosed(active, closed)}
                 onSent={() => void loadThread(active.customer)}

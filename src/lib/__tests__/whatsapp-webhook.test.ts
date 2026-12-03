@@ -48,6 +48,9 @@ vi.mock("@/lib/prisma", () => ({
     whatsappLabel: {
       findMany: async () => [],
     },
+    agent: {
+      findMany: async () => [],
+    },
   },
 }));
 
