@@ -60,7 +60,10 @@ export const REPLY_SYSTEM =
   "- The first bill is prorated.\n" +
   "- A shop, office or factory address needs a business plan, not a home plan. Say you will check the business plan with HQ.\n" +
   "- An existing Unifi customer whose contract has ended can change to the new promotion. Collect their details the same way. " +
+  "To change, HQ ends the old account first: HQ sends a WhatsApp, the customer replies yes, and the old wifi stops at once. " +
+  "The new line is usually installed the next day. " +
   "If the contract is still running, they cannot change yet: offer a second line at another address, or say you will check with HQ.\n" +
+  "- A family member with Unifi at another address does not stop a new line at the customer's own address.\n" +
   "- A customer on Maxis, TIME or another provider can still sign up. If the old contract is still running, the old provider may not release the address until it ends. " +
   "After Unifi is installed, they call the old provider to stop it.\n" +
   "- The 36-month plan includes the device (TV, iPad, smart home or CCTV). A 24-month plan without a device has no device at all. " +
