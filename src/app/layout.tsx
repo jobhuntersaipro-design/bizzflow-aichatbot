@@ -1,27 +1,28 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Inter, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { Toaster } from "@/components/ui/sonner";
 import { Providers } from "@/components/providers";
 import { DESIGN_INIT_SCRIPT } from "@/lib/design";
 import "./globals.css";
 
-const inter = Inter({
+// Fonts ship in the repo (variable woff2, OFL). The build does not download from Google Fonts.
+const inter = localFont({
+  src: "./fonts/inter-latin-wght-normal.woff2",
   variable: "--font-inter",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
+  weight: "300 700",
 });
 
 // Arc's display face (headings in the Arc design). The CSS variable name is the one Arc's foundation reads.
-const geist = Geist({
+const geist = localFont({
+  src: "./fonts/geist-latin-wght-normal.woff2",
   variable: "--font-geist",
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: "500 700",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const jetbrainsMono = localFont({
+  src: "./fonts/jetbrains-mono-latin-wght-normal.woff2",
   variable: "--font-jetbrains-mono",
-  subsets: ["latin"],
-  weight: ["400", "500"],
+  weight: "400 500",
 });
 
 export const metadata: Metadata = {
