@@ -50,7 +50,7 @@ export function AiTestChat() {
             {l.text}
           </div>
         ))}
-        {busy && <p className="self-end text-sm text-ink-muted">AI is typing…</p>}
+        {busy && <p className="self-end text-sm text-ink-muted">Sofie is typing…</p>}
       </div>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
