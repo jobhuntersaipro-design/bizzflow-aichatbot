@@ -46,7 +46,7 @@ export function AiTestChat() {
             key={i}
             className={`max-w-[85%] whitespace-pre-wrap rounded-lg px-3 py-2 text-sm ${l.fromMe ? "self-end bg-brand text-white" : "self-start bg-wash text-ink"}`}
           >
-            {l.fromMe && <span className="mb-1 block text-xs opacity-80">AI</span>}
+            {l.fromMe && <span className="mb-1 block text-xs opacity-80">Sofie</span>}
             {l.text}
           </div>
         ))}
