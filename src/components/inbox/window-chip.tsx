@@ -6,7 +6,7 @@ export function WindowChip({ lastInboundAt }: { lastInboundAt: string | null }) 
   const left = replyTimeLeft(lastInboundAt);
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-medium ${
+      className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-medium ${
         left ? "bg-amber-100 text-amber-800" : "bg-red-100 text-red-700"
       }`}
     >

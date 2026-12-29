@@ -17,7 +17,7 @@ import { LABEL_COLORS, type ChatSummary, type Label, type LabelKind, type LabelS
 
 export function LabelChip({ label }: { label: Label }) {
   return (
-    <span className={`inline-flex max-w-full truncate rounded-full px-1.5 py-0.5 text-[11px] font-medium ${LABEL_COLORS[label.color] ?? LABEL_COLORS.gray}`}>
+    <span className={`inline-flex max-w-full truncate rounded-full px-1.5 py-0.5 text-xs font-medium ${LABEL_COLORS[label.color] ?? LABEL_COLORS.gray}`}>
       {label.name}
     </span>
   );
@@ -28,13 +28,13 @@ const FIELD_KIND: Record<"stage" | "folder", LabelKind> = { stage: "stage", fold
 function Setter({ by, onRelease }: { by: LabelSetter | null; onRelease: () => void }) {
   if (by === "admin") {
     return (
-      <span className="flex items-center gap-2 text-[11px] text-ink-muted">
+      <span className="flex items-center gap-2 text-xs text-ink-muted">
         Set by admin
         <button type="button" onClick={onRelease} className="font-medium text-brand hover:underline">Let AI manage</button>
       </span>
     );
   }
-  return <span className="text-[11px] text-ink-muted">{by === "ai" ? "AI" : "Not set"}</span>;
+  return <span className="text-xs text-ink-muted">{by === "ai" ? "AI" : "Not set"}</span>;
 }
 
 /** Stage, folder and tags of one chat. Changing a field marks it admin-set, so Claude leaves it alone. */

@@ -93,13 +93,13 @@ function Bubble({ message }: { message: InboxMessage }) {
         <span className="sr-only">{business ? "Business" : "Customer"}</span>
         {message.media && <Media media={message.media} />}
         <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{message.text}</p>
-        <p className={`mt-1 flex items-center justify-end gap-1 text-[11px] ${business ? "text-white/70" : "text-ink-muted"}`}>
+        <p className={`mt-1 flex items-center justify-end gap-1 text-xs ${business ? "text-white/70" : "text-ink-muted"}`}>
           {message.byAi ? <span className="font-semibold">Sofie ·</span> : message.fromBizzflow && <span>BizzFlow ·</span>}
           {formatKualaLumpur(message.at)}
           {business && <Tick status={message.status} />}
         </p>
         {message.status === "failed" && (
-          <p className="mt-1 text-[11px] text-red-200">{message.error ?? "Not delivered."}</p>
+          <p className="mt-1 text-xs text-red-200">{message.error ?? "Not delivered."}</p>
         )}
       </div>
     </div>

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { avatarGradient } from "@/lib/reply-window";
 
-const SIZES = { sm: "size-7 text-[11px]", xl: "size-20 text-2xl" } as const;
+const SIZES = { sm: "size-7 text-xs", xl: "size-20 text-2xl" } as const;
 
 /** Gradient avatar with initials. Shows the WhatsApp photo on top when one loads. */
 export function PersonAvatar({ waId, name, size = "sm" }: { waId: string; name: string | null; size?: keyof typeof SIZES }) {

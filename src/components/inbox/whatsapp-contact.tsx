@@ -37,7 +37,7 @@ export function WhatsappContactPanel({ waId, name, contact, chat, labelById, win
   const folder = chat?.folderId ? labelById.get(chat.folderId) : undefined;
   const tags = (chat?.tagIds ?? []).map((id) => labelById.get(id)).filter((l): l is Label => !!l);
   return (
-    <aside className="hidden w-80 shrink-0 flex-col overflow-y-auto border-l border-line p-5 text-sm lg:flex">
+    <aside className="hidden w-80 shrink-0 flex-col overflow-y-auto border-l border-line p-5 text-sm xl:flex">
       <h2 className="sr-only">Contact details</h2>
       <div className="grid justify-items-start gap-3">
         <PersonAvatar waId={waId} name={name ?? null} size="xl" />
@@ -62,7 +62,7 @@ export function WhatsappContactPanel({ waId, name, contact, chat, labelById, win
           <Fact term="Last message">{chat.lastInboundAt ? formatKualaLumpur(chat.lastInboundAt) : <Empty />}</Fact>
           {windowRule && (
             <Fact term="AI replies">
-              <span className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-medium ${chat.aiEnabled === false ? "bg-gray-100 text-gray-700" : "bg-emerald-100 text-emerald-700"}`}>
+              <span className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-medium ${chat.aiEnabled === false ? "bg-gray-100 text-gray-700" : "bg-emerald-100 text-emerald-700"}`}>
                 <Bot className="size-3" aria-hidden />
                 {chat.aiEnabled === false ? "Paused" : "On"}
               </span>
@@ -89,7 +89,7 @@ export function WhatsappContactPanel({ waId, name, contact, chat, labelById, win
                       <StatusChip status={o.deleted ? "Deleted" : o.status} />
                     </span>
                     {o.offer && <span className="block truncate text-xs text-ink-muted">{o.offer}</span>}
-                    <span className="block text-[11px] text-ink-muted">{formatKualaLumpur(o.createdAt)}</span>
+                    <span className="block text-xs text-ink-muted">{formatKualaLumpur(o.createdAt)}</span>
                   </a>
                 </li>
               ))}
@@ -192,7 +192,7 @@ function StatusChip({ status }: { status: string }) {
       : /draft|pending|warn/.test(s)
         ? "bg-amber-100 text-amber-800"
         : "bg-gray-100 text-gray-700";
-  return <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-medium ${tone}`}>{status}</span>;
+  return <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-xs font-medium ${tone}`}>{status}</span>;
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {

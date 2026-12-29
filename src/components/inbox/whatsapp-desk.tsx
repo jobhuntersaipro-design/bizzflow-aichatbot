@@ -29,6 +29,7 @@ import { Input } from "@/components/arc/components/input/input";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { SyncStatus } from "@/components/inbox/sync-status";
+import { InboxSidebar } from "@/components/inbox/inbox-sidebar";
 import type { InboxPulse } from "@/lib/whatsapp-sync";
 import {
   contactName,
@@ -82,7 +83,7 @@ export function WhatsappDesk({
   }, []);
 
   return (
-    <div className="space-y-3 md:flex md:h-[calc((100dvh-7.5rem)/var(--inbox-zoom))] md:flex-col md:space-y-0 md:gap-3 md:[zoom:var(--inbox-zoom)] [--inbox-zoom:0.7]">
+    <div className="space-y-3 md:flex md:h-[calc(100dvh-7.5rem)] md:flex-col md:space-y-0 md:gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-lg font-medium text-ink">WhatsApp</h1>
@@ -101,17 +102,6 @@ export function WhatsappDesk({
       {view === "inbox" ? (
         <>
         {transport === "dualhook" && <WhatsappAlerts />}
-        <details className="group shrink-0 rounded-xl border border-line bg-card px-3 py-2 text-sm text-ink-muted">
-          <summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-ink">
-            <Sparkles className="size-4 shrink-0" aria-hidden />
-            How AI sorts chats
-            <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" aria-hidden />
-          </summary>
-          <p className="mt-1.5">
-            AI analyses each chat 3 minutes after the customer&apos;s last message (lead stage, summary and sign-up chance).
-            Press <strong>AI Analysis</strong> on a chat to run it now. Stages you set by hand stay until you choose &quot;Let AI manage&quot;.
-          </p>
-        </details>
         {connected === false ? (
           <p className="rounded-lg border border-line bg-white px-4 py-10 text-center text-sm text-ink-muted">
             No WhatsApp number linked. Scan the QR above; the linked number&apos;s chats load here.
@@ -122,6 +112,17 @@ export function WhatsappDesk({
         </>
       ) : (
         <>
+          <details className="group shrink-0 rounded-xl border border-line bg-card px-3 py-2 text-sm text-ink-muted">
+            <summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-ink">
+              <Sparkles className="size-4 shrink-0" aria-hidden />
+              How AI sorts chats
+              <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" aria-hidden />
+            </summary>
+            <p className="mt-1.5">
+              AI analyses each chat 3 minutes after the customer&apos;s last message (lead stage, summary and sign-up chance).
+              Press <strong>AI Analysis</strong> on a chat to run it now. Stages you set by hand stay until you choose &quot;Let AI manage&quot;.
+            </p>
+          </details>
           {transport === "dualhook" && <WhatsappKnowledgeSettings />}
           <WhatsappLabelSettings labels={labels} onChanged={() => void reloadLabels()} />
         </>
@@ -355,7 +356,7 @@ function WhatsappInbox({
           <PersonAvatar waId={chat.customer} name={name} />
           <span className="grid min-w-0 gap-0.5">
           <span className="flex min-w-0 items-baseline gap-1.5">
-            <span className={`max-w-[60%] shrink-0 truncate text-sm text-ink ${chat.unread > 0 ? "font-medium" : ""}`}>{name ?? <span className="font-mono">+{chat.customer}</span>}</span>
+            <span className={`min-w-0 max-w-[60%] truncate text-sm text-ink ${chat.unread > 0 ? "font-medium" : ""}`}>{name ?? <span className="font-mono">+{chat.customer}</span>}</span>
             {name && <span className="min-w-0 flex-1 truncate font-mono text-xs text-ink-muted">+{chat.customer}</span>}
             <span className={`ml-auto shrink-0 text-xs tabular-nums ${chat.unread > 0 ? "font-medium text-brand" : "text-ink-muted"}`}>{formatKualaLumpur(chat.lastAt)}</span>
           </span>
@@ -416,7 +417,15 @@ function WhatsappInbox({
       refreshing={refreshing}
     />
     <div className="flex h-[calc(100dvh-13rem)] min-h-[24rem] overflow-hidden rounded-xl border border-line bg-card md:h-auto md:min-h-0 md:flex-1">
-      <section className={`${active ? "hidden md:flex" : "flex"} w-full min-w-0 flex-col border-line md:w-[26rem] md:shrink-0 md:border-r`}>
+      <InboxSidebar
+        chats={chats}
+        labels={labels}
+        meId={meId}
+        tab={tab}
+        filter={filter}
+        onChange={(t, f) => { setTab(t); setFilter(f); }}
+      />
+      <section className={`${active ? "hidden md:flex" : "flex"} w-full min-w-0 flex-col border-line md:w-80 md:shrink-0 md:border-r 2xl:w-[24rem]`}>
         <div className="flex h-14 shrink-0 items-center border-b border-line px-3 [&_label]:sr-only [&>*]:w-full [&>*>*]:w-full">
           <Input
             id="whatsapp-search"
@@ -429,6 +438,7 @@ function WhatsappInbox({
           />
         </div>
         <div className="shrink-0 space-y-2 px-3 pb-2 pt-3">
+          <div className="space-y-2 xl:hidden">
           <SegmentedControl
             label="Filter chats"
             value={tab}
@@ -440,7 +450,7 @@ function WhatsappInbox({
               accessory: <span className="tabular-nums text-xs text-ink-muted">{filtered.filter((chat) => summaryInTab(chat, id)).length}</span>,
             }))}
           />
-          <div className="grid grid-cols-3 gap-1">
+          <div className="grid grid-cols-2 gap-1">
             <label htmlFor="wa-filter-assignee" className="sr-only">Assignee</label>
             <Select
               id="wa-filter-assignee"
@@ -455,14 +465,16 @@ function WhatsappInbox({
               {agents.filter((a) => a.id !== meId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
             </Select>
             <LabelFilter kind="stage" title="Stage" labels={labels} value={filter.stageId} onChange={(stageId) => setFilter({ ...filter, stageId })} />
-            <Button
-              variant={grouped ? "default" : "outline"}
-              aria-pressed={grouped}
-              onClick={() => setGrouped((g) => !g)}
-            >
-              Group by stage
-            </Button>
           </div>
+          </div>
+          <Button
+            variant={grouped ? "default" : "outline"}
+            aria-pressed={grouped}
+            className="w-full"
+            onClick={() => setGrouped((g) => !g)}
+          >
+            Group by stage
+          </Button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">
           {visible.length === 0 ? (
@@ -503,7 +515,7 @@ function WhatsappInbox({
       <section className={`${active ? "flex" : "hidden md:flex"} min-w-0 flex-1 flex-col`}>
         {active ? (
           <>
-            <details className="border-b border-line px-3 py-2 lg:hidden">
+            <details className="border-b border-line px-3 py-2 xl:hidden">
               <summary className="cursor-pointer text-sm font-medium text-ink">AI analysis, summary & stage</summary>
               <div className="pt-3">{crm}</div>
             </details>
