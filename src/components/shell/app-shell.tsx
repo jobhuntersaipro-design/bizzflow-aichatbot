@@ -17,9 +17,9 @@ export function AppShell({ agent, children }: { agent: SignedInAgent; children: 
 
   return (
     <div className="flex min-h-screen flex-col bg-wash">
-      <header className="flex h-14 items-center gap-6 border-b border-line bg-card px-4 md:px-8">
-        <span className="text-sm font-semibold text-ink">BizzFlow AI Chatbot</span>
-        <nav className="flex gap-4">
+      <header className="flex h-14 items-center gap-3 whitespace-nowrap border-b border-line bg-card px-4 md:px-8">
+        <span className="text-sm font-semibold text-ink">BizzFlow<span className="hidden sm:inline"> AI Chatbot</span></span>
+        <nav className="flex gap-3 md:ml-3 md:gap-4">
           {nav.map((item) => (
             <Link key={item.href} href={item.href} className="text-sm text-ink-soft hover:text-ink">
               {item.label}
